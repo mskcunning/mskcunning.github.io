@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WPA2 Lab — Authorized Wireless Assessment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#F3F1FB; --bg-2:#EBE6F8;
+    --surface:#FFFFFF; --surface-2:#F7F5FD;
+    --border:#E4DEF3; --border-strong:#CEC5EA;
+    --text:#1A1428; --text-muted:#5A5376; --text-faint:#8A83A6;
+    --violet:#6A33EE; --violet-soft:#ECE4FF; --violet-line:#D9CCFB;
+    --rose:#D8285F; --rose-soft:#FCE1EA; --rose-line:#F3C3D3;
+    --mint:#0B9A72; --mint-soft:#D6F4EA; --mint-line:#B4E8D5;
+    --amber:#A66A10; --amber-soft:#FAEBCF; --amber-line:#EED6A8;
+    --shadow:0 1px 2px rgba(60,40,120,.06), 0 8px 24px rgba(60,40,120,.08);
+    --radius:14px; --maxw:960px;
+    --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+    --sans:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+    --display:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;
+    --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --bg:#0E0A1C; --bg-2:#120D24; --surface:#171130; --surface-2:#1E1740;
+      --border:#2B2252; --border-strong:#3D3374;
+      --text:#ECE8F8; --text-muted:#AEA5D1; --text-faint:#7D739F;
+      --violet:#A287FF; --violet-soft:#241C47; --violet-line:#3A2F6B;
+      --rose:#FF7D9B; --rose-soft:#321826; --rose-line:#50283A;
+      --mint:#4BDBB0; --mint-soft:#0F3029; --mint-line:#1E4B40;
+      --amber:#F5C066; --amber-soft:#322512; --amber-line:#4E3C1C;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.4);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#0E0A1C; --bg-2:#120D24; --surface:#171130; --surface-2:#1E1740;
+    --border:#2B2252; --border-strong:#3D3374;
+    --text:#ECE8F8; --text-muted:#AEA5D1; --text-faint:#7D739F;
+    --violet:#A287FF; --violet-soft:#241C47; --violet-line:#3A2F6B;
+    --rose:#FF7D9B; --rose-soft:#321826; --rose-line:#50283A;
+    --mint:#4BDBB0; --mint-soft:#0F3029; --mint-line:#1E4B40;
+    --amber:#F5C066; --amber-soft:#322512; --amber-line:#4E3C1C;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.4);
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-padding-top:calc(64px + var(--safe-t));-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;
+    line-height:1.6;padding-bottom:var(--safe-b);
+    background-image:radial-gradient(1200px 500px at 85% -5%, var(--bg-2), transparent 60%);
+    background-attachment:fixed}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);background:var(--surface);z-index:60}
+  a{color:var(--violet);text-decoration:none}a:hover{text-decoration:underline}
+  h1,h2,h3{font-family:var(--display);letter-spacing:-0.02em;line-height:1.15;margin:0}
+  :focus-visible{outline:2px solid var(--violet);outline-offset:2px;border-radius:6px}
+
+  header.bar{position:sticky;top:var(--safe-t);z-index:50;display:flex;align-items:center;gap:14px;
+    padding:12px clamp(16px,4vw,28px);
+    background:color-mix(in srgb,var(--surface) 88%, transparent);
+    backdrop-filter:saturate(1.3) blur(10px);-webkit-backdrop-filter:saturate(1.3) blur(10px);
+    border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:600;font-size:15px}
+  .brand .glyph{width:26px;height:26px;flex:none}
+  .bar .spacer{flex:1}
+  .prog-mini{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+  .prog-mini .track{width:84px;height:6px;border-radius:99px;background:var(--border);overflow:hidden}
+  .prog-mini .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--mint));transition:width .4s ease}
+  .iconbtn{appearance:none;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);
+    border-radius:9px;width:34px;height:34px;cursor:pointer;font-size:15px;display:grid;place-items:center;
+    transition:border-color .15s,background .15s}
+  .iconbtn:hover{border-color:var(--violet)}
+
+  main{max-width:var(--maxw);margin:0 auto;padding:clamp(20px,4vw,34px) clamp(16px,4vw,28px) 80px}
+
+  .hero{position:relative;margin-top:8px;padding:30px clamp(20px,4vw,38px) 34px;border:1px solid var(--border);
+    border-radius:20px;background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
+  .hero .mesh{position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background:radial-gradient(420px 220px at 100% 0%, var(--violet-soft), transparent 70%),
+      radial-gradient(360px 200px at 0% 120%, var(--mint-soft), transparent 70%)}
+  .hero-inner{position:relative;max-width:640px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--violet);
+    background:var(--violet-soft);border:1px solid var(--violet-line);padding:5px 11px;border-radius:99px;margin-bottom:16px}
+  .kicker .dot{width:7px;height:7px;border-radius:99px;background:var(--violet)}
+  .hero h1{font-size:clamp(28px,5.4vw,44px);font-weight:700}
+  .hero .lede{margin:14px 0 0;font-size:clamp(16px,2.4vw,19px);color:var(--text-muted);max-width:56ch}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:22px;font-size:13.5px;color:var(--text-faint)}
+  .hero .meta b{color:var(--text);font-weight:600}
+  .signal{position:absolute;right:26px;top:26px;width:116px;height:116px;display:none}
+  @media(min-width:760px){.signal{display:block}}
+  .signal svg{width:100%;height:100%}
+  .arc{fill:none;stroke:var(--violet);stroke-width:5;stroke-linecap:round;opacity:.25;transform-origin:50% 86%}
+  @media (prefers-reduced-motion: no-preference){
+    .arc{animation:pulse 2.6s ease-in-out infinite}.arc.a2{animation-delay:.28s}.arc.a3{animation-delay:.56s}}
+  @keyframes pulse{0%,100%{opacity:.18}45%{opacity:.85}}
+
+  section{margin-top:30px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .sec-head h2{font-size:clamp(19px,3vw,23px)}
+  .sec-head .tag{font-family:var(--mono);font-size:12px;color:var(--text-faint)}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .pad{padding:clamp(16px,3vw,22px)}
+  .cols{display:grid;gap:14px}
+  @media(min-width:720px){.cols.two{grid-template-columns:1fr 1fr}}
+  .list-clean{margin:0;padding-left:20px}.list-clean li{margin:6px 0}
+
+  .auth{border:1px solid var(--amber-line);background:var(--amber-soft);border-radius:var(--radius);padding:clamp(16px,3vw,22px)}
+  .auth h3{font-size:18px;display:flex;align-items:center;gap:9px}
+  .auth p{color:var(--text-muted);margin:10px 0 0;font-size:14.5px}
+  .auth .fields{display:grid;gap:12px;margin-top:16px}
+  @media(min-width:620px){.auth .fields{grid-template-columns:1fr 180px}}
+  .field label{display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:5px}
+  .req-dot{color:var(--rose);margin-left:3px}
+  .field input,.field select,.field textarea{width:100%;padding:10px 12px;border-radius:9px;
+    border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-family:var(--sans);font-size:15px}
+  .field textarea{resize:vertical;min-height:84px;line-height:1.5}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--violet);outline:none}
+  .consent{display:flex;gap:11px;align-items:flex-start;margin-top:14px;font-size:14.5px;color:var(--text);cursor:pointer}
+  .consent input{margin-top:3px;width:18px;height:18px;accent-color:var(--violet);flex:none}
+  .auth-status{margin-top:16px;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;
+    padding:7px 13px;border-radius:99px}
+  .auth-status[data-ok="no"]{background:var(--surface);color:var(--amber);border:1px solid var(--amber-line)}
+  .auth-status[data-ok="yes"]{background:var(--mint-soft);color:var(--mint);border:1px solid var(--mint-line)}
+
+  .phase{--accent:var(--violet);--accent-soft:var(--violet-soft);--accent-line:var(--violet-line);
+    border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--radius);
+    background:var(--surface);box-shadow:var(--shadow);overflow:hidden;margin-top:14px}
+  .phase[data-team=red]{--accent:var(--rose);--accent-soft:var(--rose-soft);--accent-line:var(--rose-line)}
+  .phase[data-team=blue]{--accent:var(--mint);--accent-soft:var(--mint-soft);--accent-line:var(--mint-line)}
+  .ph-head{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;background:none;
+    border:none;color:inherit;font-family:inherit;padding:16px clamp(16px,3vw,20px)}
+  .ph-num{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-family:var(--display);
+    font-weight:600;font-size:16px;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line)}
+  .ph-title{flex:1;min-width:0}
+  .ph-title .t{font-family:var(--display);font-weight:600;font-size:16.5px;letter-spacing:-.01em}
+  .ph-title .s{font-size:13px;color:var(--text-muted);margin-top:2px}
+  .ph-team{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
+    background:var(--accent-soft);border:1px solid var(--accent-line);padding:3px 8px;border-radius:7px;flex:none}
+  .ph-count{font-size:12px;color:var(--text-faint);font-variant-numeric:tabular-nums;flex:none}
+  .chev{flex:none;color:var(--text-faint);transition:transform .25s ease}
+  .phase.open .chev{transform:rotate(90deg)}
+  .ph-body{display:none;padding:2px clamp(16px,3vw,20px) 20px}
+  .phase.open .ph-body{display:block}
+
+  .task{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-top:1px dashed var(--border)}
+  .task:first-child{border-top:none}
+  .task input{margin-top:2px;width:19px;height:19px;flex:none;accent-color:var(--accent);cursor:pointer}
+  .task label{cursor:pointer;font-size:14.5px}
+  .task .hint{color:var(--text-muted);font-size:13px;margin-top:3px}
+  .task.done label{color:var(--text-faint);text-decoration:line-through;text-decoration-thickness:1px}
+
+  .cmd{position:relative;margin:12px 0;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .cmd .cmd-top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 6px 12px;
+    border-bottom:1px solid var(--border);background:var(--bg-2)}
+  .cmd .cmd-top .lbl{font-family:var(--mono);font-size:11px;color:var(--text-faint)}
+  .cmd pre{margin:0;padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.7}
+  .copy{appearance:none;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-muted);
+    font-size:11.5px;font-family:var(--mono);padding:4px 10px;border-radius:7px;cursor:pointer;transition:all .15s}
+  .copy:hover{border-color:var(--violet);color:var(--violet)}
+  .copy.ok{color:var(--mint);border-color:var(--mint-line)}
+
+  .findings{margin-top:14px;padding:14px 15px;border:1px dashed var(--accent-line);border-radius:12px;background:var(--accent-soft)}
+  .findings-h{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:600;font-size:13.5px;
+    color:var(--accent);margin-bottom:12px}
+  .findings-h .ic{font-size:14px}
+  .field-grid{display:grid;gap:12px}
+  @media(min-width:560px){.field-grid{grid-template-columns:1fr 1fr}}
+  .field-grid .full{grid-column:1/-1}
+  .findings .field input,.findings .field select,.findings .field textarea{background:var(--surface)}
+  .matchbox{grid-column:1/-1;display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:500;
+    padding:9px 12px;border-radius:9px;border:1px solid var(--border)}
+  .matchbox[data-s="idle"]{color:var(--text-faint);background:var(--surface)}
+  .matchbox[data-s="yes"]{color:var(--mint);background:var(--mint-soft);border-color:var(--mint-line)}
+  .matchbox[data-s="no"]{color:var(--rose);background:var(--rose-soft);border-color:var(--rose-line)}
+
+  .note{display:flex;gap:10px;padding:11px 13px;border-radius:10px;font-size:13.5px;margin:12px 0;
+    background:var(--violet-soft);border:1px solid var(--violet-line)}
+  .note.warn{background:var(--amber-soft);border-color:var(--amber-line)}
+
+  .table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:460px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border)}
+  thead th{background:var(--surface-2);font-family:var(--display);font-weight:600;font-size:13px}
+  tbody tr:last-child td{border-bottom:none}
+  td.pts{font-variant-numeric:tabular-nums;font-family:var(--mono);color:var(--violet);white-space:nowrap}
+
+  .export-card{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
+  .export-top{padding:clamp(16px,3vw,22px);display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+  .ready-ring{--p:0;flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;
+    background:conic-gradient(var(--mint) calc(var(--p)*1%), var(--border) 0)}
+  .ready-ring span{width:46px;height:46px;border-radius:50%;background:var(--surface);display:grid;place-items:center;
+    font-family:var(--mono);font-size:13px;font-weight:500;color:var(--text)}
+  .export-top .et{flex:1;min-width:180px}
+  .export-top .et .t{font-family:var(--display);font-weight:600;font-size:17px}
+  .export-top .et .s{font-size:13.5px;color:var(--text-muted);margin-top:2px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{appearance:none;font-family:var(--sans);font-size:14px;font-weight:600;padding:11px 18px;border-radius:10px;
+    cursor:pointer;border:1px solid transparent;transition:all .15s;display:inline-flex;align-items:center;gap:8px}
+  .btn.primary{background:var(--violet);color:#fff;border-color:var(--violet)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.ghost{background:var(--surface-2);color:var(--text);border-color:var(--border-strong)}
+  .btn.ghost:hover{border-color:var(--violet)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .missing{padding:clamp(14px,3vw,20px)}
+  .missing h4{font-family:var(--display);font-size:13px;color:var(--text-muted);margin:0 0 10px;font-weight:600}
+  .miss-list{display:grid;gap:7px}
+  .miss-item{display:flex;align-items:center;gap:9px;font-size:13.5px}
+  .miss-item .mk{flex:none;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700}
+  .miss-item[data-done="yes"] .mk{background:var(--mint-soft);color:var(--mint)}
+  .miss-item[data-done="no"] .mk{background:var(--surface-2);color:var(--text-faint);border:1px solid var(--border-strong)}
+  .miss-item[data-done="yes"] .ml{color:var(--text-faint);text-decoration:line-through;text-decoration-thickness:1px}
+  .miss-item .mp{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text-faint)}
+  .export-msg{font-size:13px;margin-top:12px;min-height:18px}
+  .export-msg[data-k="ok"]{color:var(--mint)}
+  .export-msg[data-k="err"]{color:var(--rose)}
+
+  .quiz .q{padding:16px clamp(16px,3vw,20px);border-top:1px solid var(--border)}
+  .quiz .q:first-child{border-top:none}
+  .quiz .q .qt{font-weight:600;font-size:15px;margin-bottom:11px}
+  .quiz .opt{display:block;width:100%;text-align:left;padding:10px 13px;margin:7px 0;border-radius:10px;
+    border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer;font-family:inherit;font-size:14px;transition:all .14s}
+  .quiz .opt:hover{border-color:var(--violet)}
+  .quiz .opt.correct{background:var(--mint-soft);border-color:var(--mint-line);color:var(--mint);font-weight:600}
+  .quiz .opt.wrong{background:var(--rose-soft);border-color:var(--rose-line);color:var(--rose)}
+  .quiz .opt:disabled{cursor:default}
+  .quiz .explain{display:none;margin-top:10px;font-size:13.5px;color:var(--text-muted);padding:11px 13px;
+    background:var(--surface-2);border-radius:10px;border:1px solid var(--border)}
+  .quiz .explain.show{display:block}
+
+  footer{max-width:var(--maxw);margin:40px auto 0;padding:30px clamp(16px,4vw,28px) 48px;color:var(--text-faint);
+    font-size:13px;border-top:1px solid var(--border)}
+  footer b{color:var(--text-muted)}
+  .objgrid{display:grid;gap:10px}
+  @media(min-width:640px){.objgrid{grid-template-columns:1fr 1fr}}
+  .obj{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+  .obj .ck{color:var(--mint);flex:none;margin-top:1px}
+
+  #reportView{display:none}
+  @media print{
+    @page{margin:18mm 16mm}
+    body{background:#fff}
+    body::before{display:none}
+    body > *:not(#reportView){display:none !important}
+    #reportView{display:block !important;color:#111;font-family:var(--sans)}
+  }
+  #reportView .rh{border-bottom:2px solid #6A33EE;padding-bottom:10px;margin-bottom:18px}
+  #reportView .rh .rt{font-family:var(--display);font-size:22px;font-weight:700;color:#111}
+  #reportView .rh .rs{font-size:12px;color:#555;margin-top:4px}
+  #reportView h3.rsec{font-family:var(--display);font-size:13px;letter-spacing:.04em;text-transform:uppercase;
+    color:#6A33EE;margin:20px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}
+  #reportView table.rtab{width:100%;border-collapse:collapse;font-size:13px}
+  #reportView table.rtab td{padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top}
+  #reportView table.rtab td.k{color:#555;width:42%;font-weight:500}
+  #reportView .rmatch{font-weight:700}
+  #reportView .rmatch.y{color:#0B7A58}#reportView .rmatch.n{color:#C01F52}
+  #reportView p.rp{font-size:13px;line-height:1.6;white-space:pre-wrap;margin:4px 0}
+  #reportView .rfoot{margin-top:24px;padding-top:10px;border-top:1px solid #ddd;font-size:11px;color:#777}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">
+    <svg class="glyph" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="var(--violet-soft)" stroke="var(--violet-line)"/>
+      <path d="M8 19a11 11 0 0 1 16 0" stroke="var(--violet)" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M11.5 15.5a6.4 6.4 0 0 1 9 0" stroke="var(--mint)" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="16" cy="22.5" r="2.1" fill="var(--rose)"/>
+    </svg>
+    <span>Purple-Team WiFi Lab</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="prog-mini" title="Task progress"><div class="track"><div class="fill" id="fillMini"></div></div><span id="pctMini">0%</span></div>
+  <button class="iconbtn" id="themeBtn" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
+  <button class="iconbtn" id="resetBtn" title="Reset all progress" aria-label="Reset progress">↺</button>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="mesh"></div>
+    <div class="signal" aria-hidden="true"><svg viewBox="0 0 120 120">
+      <path class="arc a1" d="M30 92a42 42 0 0 1 60 0"/><path class="arc a2" d="M42 92a26 26 0 0 1 36 0"/>
+      <path class="arc a3" d="M53 92a13 13 0 0 1 14 0"/><circle cx="60" cy="100" r="5" fill="var(--rose)"/>
+    </svg></div>
+    <div class="hero-inner">
+      <span class="kicker"><span class="dot"></span>CYBER LAB · WPA2 / WPA-PSK</span>
+      <h1>Capture &amp; Crack: an authorized WPA2 assessment</h1>
+      <p class="lede">You’ll stand up your own wireless network on a GL.iNet AC1200 travel router, then use Kali Linux to capture its WPA2 handshake and recover the passphrase — recording your findings as you go and exporting a submittable report at the end.</p>
+      <div class="meta">
+        <span><b>Est. time</b> · 2–3 hours</span><span><b>Difficulty</b> · Intermediate</span>
+        <span><b>Points</b> · 100 (+15 bonus)</span><span><b>Band</b> · 2.4 GHz target</span>
+      </div>
+    </div>
+  </div>
+
+  <section id="auth">
+    <div class="sec-head"><h2>Phase 0 — Scope &amp; authorization</h2><span class="tag">required first</span></div>
+    <div class="auth">
+      <h3>🔐 Rules of engagement</h3>
+      <p>Attacking a wireless network you don’t own or haven’t been authorized to test is illegal in most of the world — it’s unauthorized access, full stop. In this lab your target is the <b>GL.iNet AC1200 router you configure yourself</b>, so you own both ends: the attacker and the target. If your instructor pairs you with a classmate, you may only test <b>their</b> router after they’ve signed authorization for it, and only inside the lab. “Define the scope, get written authorization, stay inside it” is the first move every professional penetration tester makes — treat this box as your engagement letter.</p>
+      <div class="fields">
+        <div class="field"><label for="tester">Tester name<span class="req-dot">*</span></label>
+          <input type="text" id="tester" placeholder="Your full name" autocomplete="name"></div>
+        <div class="field"><label for="adate">Date<span class="req-dot">*</span></label>
+          <input type="date" id="adate"></div>
+      </div>
+      <label class="consent"><input type="checkbox" id="consent">
+        <span>I confirm the target device is one I own, or that I hold the owner’s written authorization to test it. I will stay within the agreed scope and the classroom lab.<span class="req-dot">*</span></span></label>
+      <div class="auth-status" id="authStatus" data-ok="no">Not authorized yet</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>What you’ll learn &amp; what you’ll need</h2></div>
+    <div class="cols two">
+      <div class="card pad">
+        <h3 style="font-size:15px;margin-bottom:12px">Learning objectives</h3>
+        <div class="objgrid">
+          <div class="obj"><span class="ck">✓</span><span>Configure a WPA2-PSK access point and read its BSSID &amp; channel</span></div>
+          <div class="obj"><span class="ck">✓</span><span>Put an adapter into monitor mode and inject frames</span></div>
+          <div class="obj"><span class="ck">✓</span><span>Capture a WPA 4-way handshake with a targeted deauth</span></div>
+          <div class="obj"><span class="ck">✓</span><span>Recover a passphrase with aircrack-ng and hashcat</span></div>
+          <div class="obj"><span class="ck">✓</span><span>Explain why the attack works — and how to defend against it</span></div>
+          <div class="obj"><span class="ck">✓</span><span>Document findings like a real engagement report</span></div>
+        </div>
+      </div>
+      <div class="card pad">
+        <h3 style="font-size:15px;margin-bottom:12px">Equipment checklist</h3>
+        <ul class="list-clean">
+          <li><b>GL.iNet AC1200</b> travel router (your target AP)</li>
+          <li><b>Kali Linux</b> — bare metal, or a VM with USB passthrough</li>
+          <li>A WiFi adapter that supports <b>monitor mode + packet injection</b> (e.g. an Alfa with an Atheros/Realtek chipset — most built-in laptop cards can’t inject)</li>
+          <li>A second device (your phone) to join the target as a client</li>
+          <li>The <code>rockyou.txt</code> wordlist (ships with Kali)</li>
+          <li>Optional: a GPU for hashcat</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>The lab, step by step</h2><span class="tag" id="phaseProgTag">0 / 0 tasks</span></div>
+    <div id="phases"></div>
+  </section>
+
+  <section id="export">
+    <div class="sec-head"><h2>Submit your lab report</h2><span class="tag">export when complete</span></div>
+    <div class="export-card">
+      <div class="export-top">
+        <div class="ready-ring" id="readyRing"><span id="readyPct">0%</span></div>
+        <div class="et">
+          <div class="t" id="readyTitle">Fill in your required answers</div>
+          <div class="s" id="readySub">Export unlocks once every required field is complete.</div>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="exportPdf" disabled>Export as PDF</button>
+          <button class="btn ghost" id="exportFile" disabled hidden>Download report</button>
+        </div>
+      </div>
+      <div class="missing">
+        <h4>Required answers</h4>
+        <div class="miss-list" id="missList"></div>
+        <div class="export-msg" id="exportMsg" data-k=""></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Deliverables &amp; grading</h2></div>
+    <div class="card pad" style="margin-bottom:14px">
+      <p style="margin:0;font-size:14.5px;color:var(--text-muted)">Your exported report already collects the signed authorization, target configuration, commands run, recovered passphrase versus the one you set, time-to-crack, and mitigations. Attach your required screenshots (monitor mode, captured handshake, KEY FOUND) when you submit.</p>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Criterion</th><th>What we’re looking for</th><th>Points</th></tr></thead>
+      <tbody>
+        <tr><td>Authorization &amp; scope</td><td>Signed sign-off present; target clearly owned/authorized</td><td class="pts">15</td></tr>
+        <tr><td>Target AP setup</td><td>GL.iNet configured as WPA2-PSK; BSSID &amp; channel documented</td><td class="pts">15</td></tr>
+        <tr><td>Handshake capture</td><td>Monitor mode, deauth, and a valid captured handshake shown</td><td class="pts">25</td></tr>
+        <tr><td>Key recovery</td><td>Passphrase cracked; recovered value matches the one set</td><td class="pts">25</td></tr>
+        <tr><td>Report &amp; mitigations</td><td>Clear write-up with screenshots and defensive analysis</td><td class="pts">20</td></tr>
+        <tr><td>Bonus — detection</td><td>Attack detected with Kismet; blind spots discussed</td><td class="pts">+15</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Knowledge check</h2><span class="tag" id="quizScore">0 / 5</span></div>
+    <div class="card quiz" id="quiz"></div>
+  </section>
+</main>
+
+<div id="reportView" aria-hidden="true"></div>
+
+<footer>
+  <p><b>Legal &amp; ethical use.</b> This material is for authorized testing and education only. Only ever capture or crack traffic on networks you own or have explicit written permission to assess. Unauthorized access to a wireless network is a crime under laws such as the U.S. Computer Fraud and Abuse Act and equivalents elsewhere — the skills here are powerful, so keep them inside your lab and your scope.</p>
+  <p style="margin-top:10px">Answers and progress are saved in your browser only. Clearing site data or using another device starts you fresh.</p>
+</footer>
+
+<script>
+/* ---------------- Data ---------------- */
+const PHASES = [
+  { n:1, team:"setup", title:"Build the target network", sub:"Configure the GL.iNet AC1200 as a WPA2 AP you own",
+    tasks:[
+      {id:"p1a", t:"Power the router and connect to its default WiFi (SSID/key on the label), or plug in over Ethernet."},
+      {id:"p1b", t:"Open the admin panel at 192.168.8.1 and set an admin password.", cmd:{lbl:"browser", code:"http://192.168.8.1"}},
+      {id:"p1c", t:"Under Wireless, name the 2.4 GHz SSID something you’ll recognize, e.g. LAB_TARGET_<initials>.", hint:"Target the 2.4 GHz band — adapter support and injection are far more reliable there than on 5 GHz."},
+      {id:"p1d", t:"Set security to WPA2-PSK and choose a passphrase that exists in rockyou.txt (e.g. a common word).", hint:"This is the trick that makes the crack finish in class time — a real 20-character passphrase would take effectively forever. You’re demonstrating the method, not brute-forcing the universe."},
+      {id:"p1e", t:"Read off the 2.4 GHz BSSID (MAC) and channel, and record them below."},
+      {id:"p1f", t:"Join the target network with your phone so there is a client to deauthenticate."}
+    ],
+    fields:[
+      {id:"f_ssid", label:"Target SSID", ph:"LAB_TARGET_AB", required:true},
+      {id:"f_setpass", label:"Passphrase you set", ph:"e.g. sunshine", required:true},
+      {id:"f_bssid", label:"Target BSSID (MAC)", ph:"AA:BB:CC:DD:EE:FF", required:true},
+      {id:"f_channel", label:"Channel", ph:"e.g. 6", required:true}
+    ]},
+  { n:2, team:"setup", title:"Prepare Kali", sub:"Bring up the adapter and enter monitor mode",
+    tasks:[
+      {id:"p2a", t:"Confirm Kali sees your adapter and note its name (often wlan0).", cmd:{lbl:"terminal", code:"ip link"}},
+      {id:"p2b", t:"Stop processes that interfere with monitor mode.", cmd:{lbl:"terminal", code:"sudo airmon-ng check kill"}},
+      {id:"p2c", t:"Start monitor mode — the interface becomes wlan0mon.", cmd:{lbl:"terminal", code:"sudo airmon-ng start wlan0"}},
+      {id:"p2d", t:"Decompress the wordlist if you haven’t already.", cmd:{lbl:"terminal", code:"sudo gunzip /usr/share/wordlists/rockyou.txt.gz"}}
+    ],
+    fields:[
+      {id:"f_iface", label:"Adapter interface", ph:"wlan0", required:true},
+      {id:"f_mon", label:"Monitor interface", ph:"wlan0mon", required:true}
+    ]},
+  { n:3, team:"red", title:"Recon the target", sub:"Find your AP and lock onto its channel",
+    tasks:[
+      {id:"p3a", t:"Scan for nearby APs and locate LAB_TARGET. Note its BSSID and CH, then stop with Ctrl-C.", cmd:{lbl:"terminal", code:"sudo airodump-ng wlan0mon"}},
+      {id:"p3b", t:"Lock onto your AP’s channel and write captures to disk.", cmd:{lbl:"terminal", code:"sudo airodump-ng -c <CH> --bssid <BSSID> -w capture wlan0mon"}, hint:"Leave this running. The top-right will show “WPA handshake” once you capture one in the next phase."}
+    ]},
+  { n:4, team:"red", title:"Capture the handshake", sub:"Knock a client off so it reconnects",
+    tasks:[
+      {id:"p4a", t:"In a SECOND terminal, send a short targeted deauth to a connected client.", cmd:{lbl:"terminal", code:"sudo aireplay-ng --deauth 5 -a <BSSID> -c <CLIENT_MAC> wlan0mon"}, hint:"The client reconnects and re-runs the 4-way handshake — which your airodump window captures. Use a small count; you don’t need to flood it."},
+      {id:"p4b", t:"Watch the airodump window for “WPA handshake: <BSSID>” in the top-right corner."},
+      {id:"p4c", t:"Once captured, stop airodump — you now have your capture file. Record its name below."}
+    ],
+    fields:[
+      {id:"f_client", label:"Client MAC you deauthed", ph:"11:22:33:44:55:66", required:true},
+      {id:"f_capfile", label:"Capture filename", ph:"capture-01.cap", required:true}
+    ]},
+  { n:5, team:"red", title:"Crack the key", sub:"Run the captured handshake against the wordlist",
+    tasks:[
+      {id:"p5a", t:"Option A — aircrack-ng (CPU, simplest).", cmd:{lbl:"terminal", code:"aircrack-ng -w /usr/share/wordlists/rockyou.txt -b <BSSID> capture-01.cap"}},
+      {id:"p5b", t:"Option B — hashcat (GPU, faster). First convert the capture.", cmd:{lbl:"terminal", code:"hcxpcapngtool -o hash.22000 capture-01.cap"}},
+      {id:"p5c", t:"Then run hashcat in WPA mode 22000.", cmd:{lbl:"terminal", code:"hashcat -m 22000 hash.22000 /usr/share/wordlists/rockyou.txt"}},
+      {id:"p5d", t:"Record the recovered passphrase and how long it took when you see KEY FOUND."}
+    ],
+    fields:[
+      {id:"f_tool", label:"Cracking tool used", type:"select", options:["aircrack-ng","hashcat"], required:true},
+      {id:"f_recovered", label:"Recovered passphrase", ph:"the KEY FOUND value", required:true},
+      {id:"f_ttc", label:"Time to crack", ph:"e.g. 3m 20s", required:true}
+    ]},
+  { n:6, team:"blue", title:"Verify & document", sub:"Prove it worked and write it up",
+    tasks:[
+      {id:"p6a", t:"Confirm the recovered passphrase exactly matches the one you set — the check below does this live."},
+      {id:"p6b", t:"Collect screenshots: monitor mode active, handshake captured, and KEY FOUND."},
+      {id:"p6c", t:"Note the wordlist you used below."},
+      {id:"p6d", t:"Write the mitigations: WPA3-SAE, 802.11w protected management frames (blunts deauth), and a long random passphrase that isn’t in any wordlist."}
+    ],
+    fields:[
+      {id:"f_match", type:"match"},
+      {id:"f_wordlist", label:"Wordlist used", ph:"rockyou.txt", required:true},
+      {id:"f_mitig", label:"Mitigations (2–3 sentences)", type:"textarea", full:true, min:30, required:true,
+        ph:"How would you stop this attack on a real network?"}
+    ]},
+  { n:7, team:"blue", title:"Bonus — detect your own attack", sub:"The “purple” payoff: catch what you just did",
+    tasks:[
+      {id:"p7a", t:"Run Kismet alongside the attack and re-run Phase 4.", cmd:{lbl:"terminal", code:"sudo kismet -c wlan0mon"}},
+      {id:"p7b", t:"Observe the deauth burst and handshake activity light up — deauth frames are unencrypted management frames, so they’re very visible."},
+      {id:"p7c", t:"Try a “quieter” attack (fewer deauths, longer waits) and describe where detection gets harder."}
+    ],
+    fields:[
+      {id:"f_detect", label:"Detection notes (optional bonus)", type:"textarea", full:true, required:false,
+        ph:"What did Kismet flag? Where were the blind spots?"}
+    ]}
+];
+const TEAM_LABEL = {setup:"Setup", red:"Red team", blue:"Blue team"};
+
+const QUIZ = [
+  { q:"Which part of the WPA2 exchange are you capturing when you deauthenticate a client?",
+    opts:["The 4-way handshake","The plaintext password","The router firmware","The DHCP lease"], a:0,
+    ex:"Deauthing forces the client to reconnect, re-running the 4-way handshake. That handshake is what you capture and then test offline against a wordlist." },
+  { q:"Why do deauthentication attacks work so reliably on WPA2?",
+    opts:["The password is sent in the clear","Management frames like deauth are unauthenticated and unencrypted","The router reboots when attacked","Clients ignore encryption"], a:1,
+    ex:"In plain WPA2, management frames aren’t protected, so a spoofed deauth is accepted. 802.11w (protected management frames) is the fix — and the reason this attack is also easy to detect." },
+  { q:"What hashcat mode cracks a WPA2 handshake?", opts:["0","500","22000","16800"], a:2,
+    ex:"Mode 22000 is the modern WPA-PBKDF2/PMKID format. Convert the .cap with hcxpcapngtool first." },
+  { q:"Why does this lab tell you to set a weak passphrase from rockyou.txt?",
+    opts:["WPA2 only accepts weak passwords","So the dictionary attack actually finishes during class","It makes the handshake capture easier","Strong passwords break monitor mode"], a:1,
+    ex:"The capture works regardless of password strength — but recovery is only feasible if the passphrase is in your wordlist. A long random one would be effectively uncrackable, which is exactly the defensive lesson." },
+  { q:"What is the single best defense against this entire attack chain?",
+    opts:["Hiding the SSID","MAC address filtering","WPA3-SAE plus a long random passphrase and protected management frames","Lowering the transmit power"], a:2,
+    ex:"Hidden SSIDs and MAC filtering are trivially bypassed. WPA3-SAE resists offline dictionary attacks, PMF blunts deauth, and a long random passphrase defeats wordlists." }
+];
+
+/* ---------------- Helpers ---------------- */
+const PK = "wifilab_v2_";
+const store = {
+  get(k,f){ try{const v=localStorage.getItem(k);return v===null?f:JSON.parse(v);}catch(e){return f;} },
+  set(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} },
+  del(k){ try{localStorage.removeItem(k);}catch(e){} }
+};
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function val(id){const e=document.getElementById(PK+id);if(!e)return'';return (e.type==='checkbox')?e.checked:(e.value||'').trim();}
+
+const REQUIRED=[{group:"Authorization",id:"tester",label:"Tester name"},
+  {group:"Authorization",id:"adate",label:"Date"},
+  {group:"Authorization",id:"consent",label:"Signed authorization"}];
+PHASES.forEach(p=>p.fields&&p.fields.forEach(f=>{
+  if(f.required) REQUIRED.push({group:"Phase "+p.n+" · "+p.title, id:f.id, label:f.label, min:f.min});
+}));
+function fieldDone(r){
+  if(r.id==='consent') return val('consent')===true;
+  const v=val(r.id); if(!v) return false;
+  if(r.min) return v.length>=r.min; return true;
+}
+
+/* ---------------- Render phases ---------------- */
+function cmdBlock(c){
+  return `<div class="cmd"><div class="cmd-top"><span class="lbl">${esc(c.lbl)}</span>
+    <button class="copy" data-copy="${encodeURIComponent(c.code)}">copy</button></div>
+    <pre><code>${esc(c.code)}</code></pre></div>`;
+}
+function fieldBlock(f){
+  if(f.type==='match') return `<div class="matchbox" id="${PK}f_matchbox" data-s="idle"><span class="mi">○</span><span>Enter both passphrases to check the match</span></div>`;
+  const req=f.required?'<span class="req-dot">*</span>':'';
+  const full=f.full?' full':'';
+  let input;
+  if(f.type==='select'){
+    input=`<select id="${PK}${f.id}"><option value="">— select —</option>${f.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
+  }else if(f.type==='textarea'){
+    input=`<textarea id="${PK}${f.id}" placeholder="${esc(f.ph||'')}"></textarea>`;
+  }else{
+    input=`<input type="text" id="${PK}${f.id}" placeholder="${esc(f.ph||'')}" autocomplete="off">`;
+  }
+  return `<div class="field${full}"><label for="${PK}${f.id}">${esc(f.label)}${req}</label>${input}</div>`;
+}
+function renderPhases(){
+  const host=$('#phases');
+  host.innerHTML=PHASES.map(p=>{
+    const tasks=p.tasks.map(t=>`
+      <div class="task" data-tid="${PK+t.id}">
+        <input type="checkbox" id="${PK+t.id}" aria-label="task">
+        <div><label for="${PK+t.id}">${esc(t.t)}</label>
+          ${t.cmd?cmdBlock(t.cmd):''}${t.hint?`<div class="hint">${esc(t.hint)}</div>`:''}</div>
+      </div>`).join('');
+    const findings=p.fields?`<div class="findings"><div class="findings-h"><span class="ic">✎</span>Record your findings</div>
+      <div class="field-grid">${p.fields.map(fieldBlock).join('')}</div></div>`:'';
+    return `<div class="phase" data-team="${p.team}" data-phase="${p.n}">
+      <button class="ph-head" aria-expanded="false">
+        <span class="ph-num">${p.n}</span>
+        <span class="ph-title"><span class="t">${esc(p.title)}</span><span class="s">${esc(p.sub)}</span></span>
+        <span class="ph-team">${TEAM_LABEL[p.team]}</span>
+        <span class="ph-count" data-count-for="${p.n}"></span><span class="chev">›</span>
+      </button>
+      <div class="ph-body">${tasks}${findings}</div></div>`;
+  }).join('');
+
+  $$('.phase',host).forEach((ph,i)=>{
+    const head=$('.ph-head',ph), openKey=PK+'open_'+ph.dataset.phase;
+    if(store.get(openKey,i===0)){ph.classList.add('open');head.setAttribute('aria-expanded','true');}
+    head.addEventListener('click',()=>{const o=ph.classList.toggle('open');
+      head.setAttribute('aria-expanded',o?'true':'false');store.set(openKey,o);});
+  });
+  $$('.task input',host).forEach(cb=>{
+    cb.checked=store.get(cb.id,false); syncTask(cb);
+    cb.addEventListener('change',()=>{store.set(cb.id,cb.checked);syncTask(cb);updateProgress();});
+  });
+  $$('.copy',host).forEach(b=>b.addEventListener('click',async()=>{
+    const txt=decodeURIComponent(b.dataset.copy);
+    try{await navigator.clipboard.writeText(txt);}catch(e){
+      const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');}catch(_){}ta.remove();}
+    b.textContent='copied ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='copy';b.classList.remove('ok');},1400);
+  }));
+  PHASES.forEach(p=>p.fields&&p.fields.forEach(f=>{
+    if(f.type==='match')return;
+    const el=document.getElementById(PK+f.id); if(!el)return;
+    el.value=store.get(PK+f.id,'');
+    const ev=(f.type==='select')?'change':'input';
+    el.addEventListener(ev,()=>{store.set(PK+f.id,el.value);updateMatch();updateReadiness();});
+  }));
+}
+function syncTask(cb){cb.closest('.task').classList.toggle('done',cb.checked);}
+
+function updateProgress(){
+  const all=$$('.task input'), done=all.filter(c=>c.checked).length;
+  const pct=all.length?Math.round(done/all.length*100):0;
+  $('#fillMini').style.width=pct+'%'; $('#pctMini').textContent=pct+'%';
+  $('#phaseProgTag').textContent=`${done} / ${all.length} tasks`;
+  PHASES.forEach(p=>{
+    const el=$(`[data-count-for="${p.n}"]`), phEl=$(`.phase[data-phase="${p.n}"]`);
+    const boxes=$$('.task input',phEl), d=boxes.filter(c=>c.checked).length;
+    el.textContent=`${d}/${boxes.length}`; el.style.color=(d===boxes.length&&boxes.length)?'var(--mint)':'';
+  });
+}
+
+/* ---------------- Match check ---------------- */
+function updateMatch(){
+  const box=document.getElementById(PK+'f_matchbox'); if(!box)return;
+  const set=val('f_setpass'), rec=val('f_recovered'), ic=$('.mi',box), txt=box.querySelector('span:last-child');
+  if(!set||!rec){box.dataset.s='idle';ic.textContent='○';txt.textContent='Enter both passphrases to check the match';return;}
+  if(set===rec){box.dataset.s='yes';ic.textContent='✓';txt.textContent='Recovered passphrase matches the one you set';}
+  else{box.dataset.s='no';ic.textContent='✗';txt.textContent='Mismatch — recovered value differs from the one you set';}
+}
+
+/* ---------------- Authorization ---------------- */
+function initAuth(){
+  const name=$('#tester'),date=$('#adate'),cons=$('#consent'),status=$('#authStatus');
+  name.value=store.get(PK+'name','');date.value=store.get(PK+'date','');cons.checked=store.get(PK+'consent',false);
+  $('label[for="tester"]').setAttribute('for',PK+'tester');
+  name.id=PK+'tester';date.id=PK+'adate';cons.id=PK+'consent';
+  function refresh(){
+    const ok=cons.checked&&name.value.trim().length>1&&!!date.value;
+    status.dataset.ok=ok?'yes':'no';
+    status.textContent=ok?`Authorized · ${name.value.trim()}`:'Not authorized yet';
+    updateReadiness();
+  }
+  name.addEventListener('input',()=>{store.set(PK+'name',name.value);refresh();});
+  date.addEventListener('input',()=>{store.set(PK+'date',date.value);refresh();});
+  cons.addEventListener('change',()=>{store.set(PK+'consent',cons.checked);refresh();});
+  refresh();
+}
+
+/* ---------------- Readiness + export gating ---------------- */
+function updateReadiness(){
+  const list=$('#missList');
+  list.innerHTML=REQUIRED.map(r=>{
+    const done=fieldDone(r);
+    return `<div class="miss-item" data-done="${done?'yes':'no'}">
+      <span class="mk">${done?'✓':''}</span><span class="ml">${esc(r.label)}</span>
+      <span class="mp">${esc(r.group)}</span></div>`;
+  }).join('');
+  const total=REQUIRED.length, done=REQUIRED.filter(fieldDone).length;
+  const pct=Math.round(done/total*100), ready=done===total;
+  const ring=$('#readyRing'); ring.style.setProperty('--p',pct); $('#readyPct').textContent=pct+'%';
+  $('#readyTitle').textContent=ready?'Report ready to submit':'Fill in your required answers';
+  $('#readySub').textContent=ready?'Export your report, then attach your screenshots.':`${done} of ${total} required answers complete.`;
+  $('#exportPdf').disabled=!ready;
+  const fb=$('#exportFile'); if(!fb.hidden) fb.disabled=!ready;
+  return ready;
+}
+
+/* ---------------- Build report ---------------- */
+function row(k,v){return `<tr><td class="k">${esc(k)}</td><td>${esc(v||'—')}</td></tr>`;}
+function taskSummary(){const all=$$('.task input'),done=all.filter(c=>c.checked).length;return `${done} / ${all.length}`;}
+function quizSummary(){const a=store.get(PK+'quiz',{});return `${Object.values(a).filter(Boolean).length} / ${QUIZ.length}`;}
+function buildReportInner(){
+  const set=val('f_setpass'),rec=val('f_recovered'),match=(set&&rec)?(set===rec):null;
+  const matchHtml=match===null?'<span>not yet verified</span>':
+    (match?'<span class="rmatch y">MATCH ✓</span>':'<span class="rmatch n">MISMATCH ✗</span>');
+  const detect=val('f_detect');
+  const now=new Date();
+  return `
+    <div class="rh">
+      <div class="rt">WPA2 Wireless Assessment — Lab Report</div>
+      <div class="rs">Authorized penetration-testing exercise · Generated ${esc(now.toLocaleString())}</div>
+    </div>
+    <h3 class="rsec">Authorization</h3>
+    <table class="rtab">
+      ${row('Tester',val('tester'))}
+      ${row('Date',val('adate'))}
+      ${row('Authorization confirmed', val('consent')===true?'Yes — tester owns or is authorized to test the target':'NOT CONFIRMED')}
+    </table>
+    <h3 class="rsec">Target configuration</h3>
+    <table class="rtab">
+      ${row('SSID',val('f_ssid'))}${row('BSSID',val('f_bssid'))}
+      ${row('Channel',val('f_channel'))}${row('Security','WPA2-PSK')}
+      ${row('Passphrase set',val('f_setpass'))}
+    </table>
+    <h3 class="rsec">Test environment</h3>
+    <table class="rtab">
+      ${row('Adapter interface',val('f_iface'))}${row('Monitor interface',val('f_mon'))}
+    </table>
+    <h3 class="rsec">Handshake capture</h3>
+    <table class="rtab">
+      ${row('Deauthed client',val('f_client'))}${row('Capture file',val('f_capfile'))}
+    </table>
+    <h3 class="rsec">Key recovery</h3>
+    <table class="rtab">
+      ${row('Tool',val('f_tool'))}${row('Wordlist',val('f_wordlist'))}
+      ${row('Recovered passphrase',val('f_recovered'))}${row('Time to crack',val('f_ttc'))}
+      <tr><td class="k">Verification</td><td>${matchHtml}</td></tr>
+    </table>
+    <h3 class="rsec">Mitigations</h3>
+    <p class="rp">${esc(val('f_mitig'))}</p>
+    ${detect?`<h3 class="rsec">Detection notes (bonus)</h3><p class="rp">${esc(detect)}</p>`:''}
+    <h3 class="rsec">Completion</h3>
+    <table class="rtab">${row('Procedure tasks completed',taskSummary())}${row('Knowledge check',quizSummary())}</table>
+    <div class="rfoot">For authorized testing and education only. The tester attests the target was owned or tested under written authorization, within agreed scope.</div>`;
+}
+function standaloneDoc(){
+  const inner=buildReportInner();
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>WPA2 Lab Report — ${esc(val('tester')||'')}</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#111;max-width:760px;margin:32px auto;padding:0 20px;line-height:1.55}
+.rh{border-bottom:2px solid #6A33EE;padding-bottom:10px;margin-bottom:18px}
+.rt{font-size:23px;font-weight:700}.rs{font-size:12px;color:#555;margin-top:4px}
+h3.rsec{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#6A33EE;margin:22px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}
+table.rtab{width:100%;border-collapse:collapse;font-size:13px}
+table.rtab td{padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top}
+table.rtab td.k{color:#555;width:42%;font-weight:500}
+.rmatch{font-weight:700}.rmatch.y{color:#0B7A58}.rmatch.n{color:#C01F52}
+p.rp{font-size:13px;white-space:pre-wrap}
+.rfoot{margin-top:24px;padding-top:10px;border-top:1px solid #ddd;font-size:11px;color:#777}
+@media print{@page{margin:18mm 16mm}}
+</style></head><body>${inner}</body></html>`;
+}
+
+/* ---------------- Export actions ---------------- */
+function msg(text,kind){const m=$('#exportMsg');m.textContent=text;m.dataset.k=kind||'';}
+function exportPDF(){
+  if(!updateReadiness())return;
+  $('#reportView').innerHTML=buildReportInner();
+  msg('Opening your print dialog — choose “Save as PDF”.','ok');
+  setTimeout(()=>window.print(),60);
+}
+let DOWNLOADS=null;
+async function initDownloads(){
+  try{
+    if(!window.claude||!window.claude.use)return;
+    const d=await window.claude.use('downloads');
+    if(d){DOWNLOADS=d; const b=$('#exportFile'); b.hidden=false; b.disabled=!updateReadiness();}
+  }catch(e){}
+}
+async function exportFile(){
+  if(!updateReadiness()||!DOWNLOADS)return;
+  const safe=(val('tester')||'lab').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'lab';
+  try{
+    msg('Preparing your report…','');
+    const res=await DOWNLOADS.save({filename:`wpa2-lab-report-${safe}.html`, data:standaloneDoc()});
+    msg(res.status==='saved'?'Report saved. Open it to view or print, then submit.':'Report delivered.','ok');
+  }catch(err){
+    const code=err&&err.code;
+    if(code==='declined'){msg('Download canceled.','');}
+    else{msg('Download isn’t available here — use “Export as PDF” instead.','err');}
+  }
+}
+
+/* ---------------- Quiz ---------------- */
+function renderQuiz(){
+  const host=$('#quiz');
+  host.innerHTML=QUIZ.map((q,qi)=>`
+    <div class="q" data-qi="${qi}"><div class="qt">${qi+1}. ${esc(q.q)}</div>
+      ${q.opts.map((o,oi)=>`<button class="opt" data-oi="${oi}">${esc(o)}</button>`).join('')}
+      <div class="explain">${esc(q.ex)}</div></div>`).join('');
+  let answered=store.get(PK+'quiz',{});
+  function score(){$('#quizScore').textContent=`${Object.values(answered).filter(Boolean).length} / ${QUIZ.length}`;}
+  $$('.q',host).forEach(qEl=>{
+    const qi=+qEl.dataset.qi,correct=QUIZ[qi].a,opts=$$('.opt',qEl),explain=$('.explain',qEl);
+    function lock(chosen){opts.forEach(o=>{o.disabled=true;const oi=+o.dataset.oi;
+      if(oi===correct)o.classList.add('correct');else if(oi===chosen)o.classList.add('wrong');});explain.classList.add('show');}
+    opts.forEach(o=>o.addEventListener('click',()=>{const chosen=+o.dataset.oi;
+      answered[qi]=chosen===correct;store.set(PK+'quiz',answered);lock(chosen);score();}));
+  });
+  score();
+}
+
+/* ---------------- Theme / reset ---------------- */
+function initTheme(){
+  const saved=store.get(PK+'theme',null);
+  if(saved)document.documentElement.setAttribute('data-theme',saved);
+  $('#themeBtn').addEventListener('click',()=>{
+    const cur=document.documentElement.getAttribute('data-theme');
+    const sysDark=matchMedia('(prefers-color-scheme: dark)').matches;
+    const next=cur?(cur==='dark'?'light':'dark'):(sysDark?'light':'dark');
+    document.documentElement.setAttribute('data-theme',next);store.set(PK+'theme',next);
+  });
+}
+function initReset(){
+  $('#resetBtn').addEventListener('click',()=>{
+    if(!confirm('Reset all answers, progress, and the authorization sign-off?'))return;
+    Object.keys(localStorage).filter(k=>k.startsWith(PK)&&!k.endsWith('theme')).forEach(k=>store.del(k));
+    location.reload();
+  });
+}
+
+/* ---------------- Boot ---------------- */
+initTheme();
+renderPhases();
+initAuth();
+renderQuiz();
+updateProgress();
+updateMatch();
+updateReadiness();
+initReset();
+$('#exportPdf').addEventListener('click',exportPDF);
+$('#exportFile').addEventListener('click',exportFile);
+initDownloads();
+</script>
+</body>
+</html>
